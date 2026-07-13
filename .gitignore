@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+
+# database — payroll-adjacent data, never commit; seed script recreates demo data
+prisma/*.db
+prisma/*.db-journal
+*.sqlite
+
+# env
+.env
+.env.local
+
+# logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store

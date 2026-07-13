@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./timeoff.db"
+}
+
+// NOTE ON DATES: all dates are stored as ISO "YYYY-MM-DD" strings, not DateTime.
+// This is deliberate — time-off entries are calendar dates with no time-of-day or
+// timezone component, and storing them as strings eliminates an entire class of
+// off-by-one-day timezone bugs. ISO strings sort correctly lexicographically.
+
+model Employee {
+  id               Int     @id @default(autoincrement())
+  name             String
+  startDate        String // ISO date "YYYY-MM-DD" — drives tenure tier and benefit-year windows
+  active           Boolean @default(true)
+  // Sick policy is UNCONFIRMED. Configurable per employee; default set at creation
+  // from SICK_HOURS_DEFAULT (40). See README before relying on sick balances.
+  sickHoursPerYear Float   @default(40)
+  entries          Entry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Entry {
+  id         Int      @id @default(autoincrement())
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  employeeId Int
+  date       String // ISO date "YYYY-MM-DD"
+  // type: "VACATION" | "SICK"  (SQLite has no enums; validated in app code)
+  type       String
+  // kind: "USAGE" (hours used, positive, subtracts from balance)
+  //     | "ADJUSTMENT" (signed hours added to balance — starting-balance corrections, manual grants/deductions)
+  kind       String @default("USAGE")
+  hours      Float
+  note       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId, date])
+}
